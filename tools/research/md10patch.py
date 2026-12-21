@@ -63,7 +63,7 @@ def main(argv):
     raw = bytearray(open(src, "rb").read())
     fs = CPM(src, "osb1sssd")
     ent = find(fs, fname)
-    blocks, size = ent["blocks"], ent["rc"] * 128
+    blocks, size = ent["blocks"], fs.records(ent) * 128
     for spec in argv[3:]:
         off_s, hex_s = spec.split(":", 1)
         off = int(off_s, 0)

@@ -121,11 +121,19 @@ class CPM:
             groups.setdefault((e['user'], e['name'], e['ext']), []).append(e)
         return groups
 
+    def records(self, e):
+        """128-byte records held by one directory entry.
+
+        With EXM > 0 an entry spans up to EXM+1 16K logical extents: the low
+        EXM bits of EX count the full ones before the last, and RC is the
+        record count of that last one only.
+        """
+        return (e['exlo'] & self.exm) * 128 + e['rc']
+
     def read_file(self, ents):
         data = bytearray()
-        for e in sorted(ents, key=lambda x: (x['exlo'], x['s2'])):
-            nrec = e['rc']
-            nbytes = nrec * 128
+        for e in sorted(ents, key=lambda x: (x['s2'], x['exlo'])):
+            nbytes = self.records(e) * 128
             buf = bytearray()
             for b in e['blocks']:
                 if b == 0:
@@ -157,7 +165,7 @@ def main():
         for (u, n, x), ents in sorted(groups.items()):
             if userfilt is not None and u != userfilt:
                 continue
-            total = sum(e['rc'] * 128 for e in ents)
+            total = sum(fs.records(e) * 128 for e in ents)
             print(f'{u}: {n.strip():8s}.{x.strip():3s} ~{total}B')
             seen.add((u, n, x))
     elif cmd == 'get':
